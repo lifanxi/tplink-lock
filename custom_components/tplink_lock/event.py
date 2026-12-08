@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 
-from .api import EVENT_LABELS, optional_uint
+from .api import EVENT_LABELS, optional_uint, status_from_event
 from .client import NETWORK_ERRORS
 from .entity import device_info
 
@@ -21,7 +21,7 @@ EVENT_TYPES = sorted({"未知事件", *(label for kinds in EVENT_LABELS.values()
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     async_add_entities(
-        LockHistoryEvent(hass, entry, coordinator.client, device)
+        LockHistoryEvent(hass, entry, coordinator, device)
         for device in coordinator.devices
     )
 
@@ -33,8 +33,9 @@ class LockHistoryEvent(EventEntity):
     _attr_name = "历史动作"
     _attr_event_types = EVENT_TYPES
 
-    def __init__(self, hass, entry, client, device):
-        self._client = client
+    def __init__(self, hass, entry, coordinator, device):
+        self._coordinator = coordinator
+        self._client = coordinator.client
         self._device = device
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_{device['device_id']}_history"
@@ -66,6 +67,7 @@ class LockHistoryEvent(EventEntity):
             except NETWORK_ERRORS as exc:
                 _LOGGER.warning("Cannot read TP-LINK lock history: %s", exc)
                 return
+            status_actions = []
             for event in history["events"]:
                 index = optional_uint(event["index"])
                 if index is None or index <= self._cursor:
@@ -83,7 +85,10 @@ class LockHistoryEvent(EventEntity):
                     attributes,
                 )
                 self.async_write_ha_state()
+                if status := status_from_event(event):
+                    status_actions.append(status)
                 self._cursor = index
+            self._coordinator.replay_status_history(self._device["device_id"], status_actions)
             if history["next_start"] > self._cursor:
                 self._cursor = history["next_start"]
             await self._store.async_save({"cursor": self._cursor})

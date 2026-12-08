@@ -1,5 +1,7 @@
 """Status and battery sensors."""
 
+from datetime import datetime
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -41,15 +43,63 @@ class LockStatusSensor(BaseLockSensor):
 
     def __init__(self, coordinator, device):
         super().__init__(coordinator, device, "status", "门锁状态")
+        self._replay_action = None
+        self._recent_action = None
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self.coordinator.register_status_replayer(self._device_id, self.replay_history)
+        )
+
+    def _action_after_sample(self, action):
+        occurred_at = action.get("occurred_at")
+        queried_at = self._status.get("queried_at")
+        if not occurred_at or not queried_at:
+            return False
+        return datetime.fromisoformat(occurred_at) > datetime.fromisoformat(queried_at)
+
+    @property
+    def _active_action(self):
+        if self._replay_action is not None:
+            return self._replay_action
+        if self._recent_action and self._action_after_sample(self._recent_action):
+            return self._recent_action
+        return None
+
+    def replay_history(self, actions):
+        """Write each missed transition, then return to the newest known state."""
+        if not actions:
+            return
+        try:
+            for action in actions:
+                self._replay_action = action
+                self.async_write_ha_state()
+        finally:
+            self._replay_action = None
+        last_action = actions[-1]
+        self._recent_action = last_action if self._action_after_sample(last_action) else None
+        self.async_write_ha_state()
 
     @property
     def native_value(self):
+        if action := self._active_action:
+            return action["lock_status"]
         return self._status["lock_status"]
 
     @property
     def extra_state_attributes(self):
+        if action := self._active_action:
+            return {
+                "status_code": action["lock_status_code"],
+                "source": "history_action",
+                "occurred_at": action["occurred_at"],
+                "message_index": action["message_index"],
+                **({"detail": action["detail"]} if "detail" in action else {}),
+            }
         return {
             "status_code": self._status["lock_status_code"],
+            "source": "cloud_poll",
         }
 
 

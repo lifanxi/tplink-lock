@@ -59,6 +59,21 @@ class HomeAssistantProtocolTests(unittest.TestCase):
         self.assertEqual(damaged["event"], "门锁破坏")
         self.assertEqual(low_lithium["event"], "锂电池电量低")
 
+    def test_only_unambiguous_door_actions_change_status(self):
+        opened = api.decode_event({**self.message(1, "open"), "msgSubType": [47],
+                                   "content": "指纹开门成功"})
+        self.assertEqual(api.status_from_event(opened)["lock_status"], "已开锁")
+        self.assertEqual(api.status_from_event(opened)["detail"], "指纹开门成功")
+        for subtype, expected in ((55, "已上锁"), (56, "门虚掩"),
+                                  (57, "门未关"), (67, "门未锁好")):
+            event = api.decode_event({**self.message(subtype, str(subtype)),
+                                      "msgSubType": [subtype]})
+            self.assertEqual(api.status_from_event(event)["lock_status"], expected)
+        keypad_lock = api.decode_event({**self.message(2, "keypad"), "msgSubType": [43]})
+        mixed = api.decode_event({**self.message(3, "mixed"), "msgSubType": [47, 55]})
+        self.assertIsNone(api.status_from_event(keypad_lock))
+        self.assertIsNone(api.status_from_event(mixed))
+
     def test_inclusive_boundary_is_not_re_emitted(self):
         with patch.object(cloud, "request_cloud", return_value=self.reply([self.message(100, "old")])):
             result = api.fetch_history(self.session, self.device, start=100)

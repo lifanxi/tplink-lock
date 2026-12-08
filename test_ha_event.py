@@ -79,20 +79,31 @@ class FakeClient:
     async def async_history(self, device, start):
         self.starts.append(start)
         events = (
-            [{"index": 10, "event": "关门上锁", "content": " 室内关门上锁 ",
+            [{"index": 10, "event": "关门上锁", "msg_type": 1,
+              "msg_sub_types": [55], "content": " 室内关门上锁 ",
               "occurred_at": "2023-01-01T00:00:00+00:00"}]
             if start == 0 else []
         )
         return {"events": events, "next_start": 10 if events else start}
 
 
+class FakeCoordinator:
+    def __init__(self, client):
+        self.client = client
+        self.replayed = []
+
+    def replay_status_history(self, device_id, actions):
+        self.replayed.append((device_id, actions))
+
+
 class HomeAssistantEventTests(unittest.IsolatedAsyncioTestCase):
     async def test_new_action_is_recorded_once_across_restart(self):
         FakeStore.saved.clear()
         client = FakeClient()
+        coordinator = FakeCoordinator(client)
         entry = types.SimpleNamespace(entry_id="entry-1")
         device = {"device_id": "lock-1", "name": "Door"}
-        first = LockHistoryEvent(None, entry, client, device)
+        first = LockHistoryEvent(None, entry, coordinator, device)
         first.hass = None
         first.seen = []
         await first.async_added_to_hass()
@@ -100,8 +111,9 @@ class HomeAssistantEventTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first.seen[0][0], "关门上锁")
         self.assertEqual(first.seen[0][1]["occurred_at"], "2023-01-01T00:00:00+00:00")
         self.assertEqual(first.seen[0][1]["detail"], "室内关门上锁")
+        self.assertEqual(coordinator.replayed[0][1][0]["lock_status"], "已上锁")
 
-        second = LockHistoryEvent(None, entry, client, device)
+        second = LockHistoryEvent(None, entry, coordinator, device)
         second.hass = None
         second.seen = []
         await second.async_added_to_hass()

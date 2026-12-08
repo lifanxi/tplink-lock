@@ -31,6 +31,16 @@ EVENT_LABELS = {
     },
 }
 
+# Message subtypes that describe a physical door or lock state.
+# Other messages (such as a locked keypad) must not change the status sensor.
+HISTORY_STATUS_CODES = {
+    **{subtype: 5 for subtype in (45, 46, 47, 48, 51, 52, 53, 54, 60)},
+    55: 2,
+    56: 4,
+    57: 3,
+    67: 7,
+}
+
 
 def status_query(device_id):
     """Describe the call passed to TPNetworkContext, before HTTP authentication."""
@@ -158,6 +168,7 @@ def list_locks(session):
 
 def fetch_status(session, device):
     query = status_query(device["device_id"])
+    queried_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     result = cloud_result(session, "getDeviceConfig", query["params"])
     status = decode_status(result)
     return {
@@ -165,7 +176,7 @@ def fetch_status(session, device):
         **status,
         "dry_battery_percent": status["power_level_percent"],
         "lithium_battery_percent": status["power_level_li_percent"],
-        "queried_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "queried_at": queried_at,
     }
 
 
@@ -200,6 +211,30 @@ def decode_event(message):
         "created_at": utc_time(message.get("createTime"), milliseconds=True),
         **{key: message[key] for key in ("content", "extend") if key in message},
     }
+
+
+def status_from_event(event):
+    """Infer a state only when one unambiguous physical action is present."""
+    subtypes = event.get("msg_sub_types")
+    if event.get("msg_type") != 1 or not isinstance(subtypes, list):
+        return None
+    codes = {
+        HISTORY_STATUS_CODES[subtype]
+        for subtype in subtypes
+        if subtype in HISTORY_STATUS_CODES
+    }
+    if len(codes) != 1:
+        return None
+    code = codes.pop()
+    result = {
+        "lock_status": STATUS_LABELS[code],
+        "lock_status_code": code,
+        "occurred_at": event.get("occurred_at"),
+        "message_index": event["index"],
+    }
+    if isinstance(content := event.get("content"), str) and content.strip():
+        result["detail"] = content.strip()
+    return result
 
 
 def fetch_history(session, device, start=0, count=50, pages=1):
