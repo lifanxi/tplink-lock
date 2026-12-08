@@ -71,13 +71,16 @@ class LockHistoryEvent(EventEntity):
                 if index is None or index <= self._cursor:
                     continue
                 action = event["event"]
+                attributes = {
+                    "action": action,
+                    "occurred_at": event["occurred_at"],
+                    "message_index": index,
+                }
+                if isinstance(content := event.get("content"), str) and content.strip():
+                    attributes["detail"] = content.strip()
                 self._trigger_event(
                     action if action in EVENT_TYPES else "未知事件",
-                    {
-                        "action": action,
-                        "occurred_at": event["occurred_at"],
-                        "message_index": index,
-                    },
+                    attributes,
                 )
                 self.async_write_ha_state()
                 self._cursor = index

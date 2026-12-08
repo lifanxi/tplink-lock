@@ -79,7 +79,8 @@ class FakeClient:
     async def async_history(self, device, start):
         self.starts.append(start)
         events = (
-            [{"index": 10, "event": "关门上锁", "occurred_at": "2023-01-01T00:00:00+00:00"}]
+            [{"index": 10, "event": "关门上锁", "content": " 室内关门上锁 ",
+              "occurred_at": "2023-01-01T00:00:00+00:00"}]
             if start == 0 else []
         )
         return {"events": events, "next_start": 10 if events else start}
@@ -98,6 +99,7 @@ class HomeAssistantEventTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(first.seen), 1)
         self.assertEqual(first.seen[0][0], "关门上锁")
         self.assertEqual(first.seen[0][1]["occurred_at"], "2023-01-01T00:00:00+00:00")
+        self.assertEqual(first.seen[0][1]["detail"], "室内关门上锁")
 
         second = LockHistoryEvent(None, entry, client, device)
         second.hass = None
