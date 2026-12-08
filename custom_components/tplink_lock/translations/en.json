@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TP-LINK account",
+        "description": "Sign in to read smart lock status and cloud message history. The account password is not saved.",
+        "data": {
+          "username": "TP-LINK ID (phone or email)",
+          "password": "Account password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The saved cloud session has expired. Enter the account password to renew it.",
+        "data": {
+          "password": "Account password"
+        }
+      },
+      "send_code": {
+        "title": "Verify this terminal",
+        "description": "Submit to send a verification code to the phone linked to your TP-LINK account."
+      },
+      "code": {
+        "title": "Enter verification code",
+        "description": "Enter the SMS code sent to the phone linked to your account.",
+        "data": {
+          "verification_code": "SMS code"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The account login failed. Check the account and password in the official app.",
+      "login_rejected": "The TP-LINK cloud rejected the login. Check the account in the official app.",
+      "cloud_rejected": "The TP-LINK cloud rejected this request. This does not confirm whether the password is correct.",
+      "real_name_required": "Complete identity verification in the official TP-LINK app, then try again.",
+      "invalid_session": "The cloud did not issue a renewable session.",
+      "invalid_code": "The verification code was rejected.",
+      "cannot_connect": "Could not reach the TP-LINK cloud or read its response.",
+      "cannot_send_code": "Could not send the verification code.",
+      "no_locks": "No smart locks were found in this account."
+    },
+    "abort": {
+      "already_configured": "This TP-LINK account is already configured.",
+      "unique_id_mismatch": "This is a different TP-LINK account."
+    }
+  }
+}

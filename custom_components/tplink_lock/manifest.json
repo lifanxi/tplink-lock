@@ -1,0 +1,11 @@
+{
+  "domain": "tplink_lock",
+  "name": "TP-LINK Smart Lock",
+  "codeowners": ["@lifanxi"],
+  "config_flow": true,
+  "documentation": "https://github.com/lifanxi/tplink-lock",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.1"
+}

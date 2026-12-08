@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TP-LINK 账号",
+        "description": "登录后仅读取智能门锁状态和云端消息历史；不会保存账号密码。",
+        "data": {
+          "username": "TP-LINK ID（手机号或邮箱）",
+          "password": "账号密码"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新登录",
+        "description": "保存的云端会话已失效，请输入账号密码重新登录。",
+        "data": {
+          "password": "账号密码"
+        }
+      },
+      "send_code": {
+        "title": "验证此终端",
+        "description": "提交后会向 TP-LINK 账号绑定的手机号发送短信验证码。"
+      },
+      "code": {
+        "title": "输入验证码",
+        "description": "输入发送到账号绑定手机号的短信验证码。",
+        "data": {
+          "verification_code": "短信验证码"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "登录失败，请在官方 App 中确认账号和密码。",
+      "login_rejected": "TP-LINK 云端拒绝登录，请在官方 App 中核查账号。",
+      "cloud_rejected": "TP-LINK 云端拒绝此请求；不能据此判断密码是否正确。",
+      "real_name_required": "请先在官方 TP-LINK 物联 App 完成实名认证。",
+      "invalid_session": "云端未签发可刷新的会话。",
+      "invalid_code": "验证码被拒绝。",
+      "cannot_connect": "无法连接 TP-LINK 云端或解析其响应。",
+      "cannot_send_code": "无法发送验证码。",
+      "no_locks": "此账号下没有找到智能门锁。"
+    },
+    "abort": {
+      "already_configured": "此 TP-LINK 账号已配置。",
+      "unique_id_mismatch": "登录的不是原 TP-LINK 账号。"
+    }
+  }
+}
